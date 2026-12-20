@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Say It">
+<meta name="theme-color" content="#120b33">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Say It With Me</title>
+<meta name="claude:search" content="An interactive talking game for young children. Glossy 3D characters hide in colourful worlds (space, farm, ocean, race track, jungle, dinosaurs, kitchen); the child taps to find them, taps a big microphone and says words out loud, pops coloured balloons and gets up to move. Every word earns a star and a celebration. Works like a kids' learning app or speech practice game.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":[]}</script>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-user-select:none;-webkit-touch-callout:none;user-select:none;-webkit-tap-highlight-color:transparent}
+@font-face{font-family:"Baloo 2";src:url(assets/fonts/baloo2-latin.woff2) format("woff2");font-weight:400 800;font-display:block}
+#turn{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#120b33ee;font:800 34px "Baloo 2",sans-serif;color:#ffd34d;text-align:center}
+#turn img{width:150px;animation:tilt 1.6s ease-in-out infinite}
+@keyframes tilt{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (orientation:portrait){#turn{display:flex}}
+#a2hs{display:none;position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;background:#fff;color:#2a1d5c;border-radius:18px;padding:10px 16px;font:700 17px "Baloo 2",sans-serif;box-shadow:0 8px 24px #0006;max-width:92vw;text-align:center}
+#a2hs button{font:800 16px "Baloo 2";border:0;border-radius:12px;background:#7b3ff2;color:#fff;padding:4px 14px;margin-left:8px}
+html,body{margin:0;height:100%;overflow:hidden;background:#120b33;font-family:"Baloo 2",system-ui,sans-serif;color:#fff}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#sub{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);max-width:min(92vw,1100px);
+  background:#fffffff0;color:#2a1d5c;border-radius:28px;padding:8px 28px 4px;font-size:clamp(24px,3.6vw,46px);font-weight:800;line-height:1.15;
+  text-align:center;box-shadow:0 8px 0 #0002,0 12px 30px #0004;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
+#sub.on{opacity:1}
+#sub .w{color:#ff4f8b}
+#sub .who{display:block;font-size:.5em;color:#7a6bb0;margin-bottom:-4px}
+#stars{position:fixed;right:max(16px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));background:#0007;border-radius:40px;
+  padding:4px 20px 0 12px;font-size:36px;font-weight:800;display:flex;align-items:center;gap:6px;pointer-events:none}
+#stars img{width:46px;height:46px;margin-top:-4px}
+#mic{position:fixed;right:5vw;bottom:13vh;width:clamp(150px,17vw,220px);height:clamp(150px,17vw,220px);border-radius:50%;border:0;
+  background:radial-gradient(circle at 35% 30%,#ff8ab8,#ff3d7f 55%,#c8165a);box-shadow:0 10px 0 #8f0e40,0 18px 40px #0007;
+  display:none;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;color:#fff;font:800 26px "Baloo 2",sans-serif;padding:0}
+#mic img{width:55%;height:55%;pointer-events:none;filter:drop-shadow(0 4px 4px #0004)}
+#mic.show{display:flex;animation:pulse 1.1s ease-in-out infinite}
+#mic.listening{background:radial-gradient(circle at 35% 30%,#8affc1,#1fd17a 55%,#0b8f4f);box-shadow:0 10px 0 #06623a,0 0 0 18px #1fd17a44,0 0 0 36px #1fd17a22;animation:none}
+#mic.hearing{transform:scale(1.12);box-shadow:0 10px 0 #06623a,0 0 0 26px #ffd34d88,0 0 0 52px #ffd34d33}
+#mic{transition:transform .12s}
+#mic .lbl{margin-top:-6px;font-size:clamp(20px,2.2vw,28px);pointer-events:none}
+#heard{position:fixed;right:5vw;bottom:calc(13vh + clamp(160px,18vw,235px));font-size:30px;font-weight:800;background:#0008;border-radius:20px;padding:2px 16px;display:none;max-width:40vw}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+#said{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:14px;border:0;border-radius:18px;background:#ffffff22;color:#fff;font:800 18px "Baloo 2";padding:10px 16px;display:none;cursor:pointer}
+#said.show{display:block}
+#gear{position:fixed;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));width:48px;height:48px;border-radius:50%;border:0;background:#0005;color:#fff;font-size:24px;cursor:pointer}
+#panel{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;z-index:5}
+#panel.on{display:flex}
+#panel .box{background:#fff;color:#2a1d5c;border-radius:28px;padding:24px 28px;width:min(92vw,520px);font-size:19px}
+#panel h2{margin:0 0 8px;font-size:30px}
+#panel label{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px 0}
+#panel select,#panel button{font:700 18px "Baloo 2";border-radius:14px;border:2px solid #d8d0f5;padding:8px 14px;background:#f5f2ff;color:#2a1d5c;min-height:44px}
+#panel .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+#panel .go{background:#6a4cff;color:#fff;border-color:#6a4cff}
+#panel p{margin:6px 0;color:#5b4f86;font-size:16px}
+#load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:34px;font-weight:800;pointer-events:none}
+#load .bar{width:min(60vw,420px);height:18px;background:#ffffff22;border-radius:10px;overflow:hidden}
+#load .bar i{display:block;height:100%;width:0;background:#ffd34d;border-radius:10px;transition:width .2s}
+@media (prefers-reduced-motion:reduce){#mic.show{animation:none}}
+@media (max-height:520px){
+  #sub{font-size:20px!important;padding:6px 16px!important;max-width:62vw}
+  #stars{transform:scale(.7);transform-origin:top right}
+  #gear{width:38px;height:38px;font-size:19px}
+  #mic{width:110px;height:110px;bottom:8vh}#mic .lbl{font-size:16px}
+  #heard{font-size:20px;bottom:calc(8vh + 120px)}
+  #said{font-size:14px;padding:6px 10px}
+}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="sub"></div>
+<div id="stars"><img src="assets/em/2b50.png" alt=""><span id="starn">0</span></div>
+<button id="mic" aria-label="Tap and talk"><img src="assets/em/1f3a4.png" alt=""><span class="lbl">Tap &amp; talk!</span></button>
+<div id="heard"></div>
+<button id="said">✓ He said it</button>
+<button id="gear" aria-label="Grown-up settings">⚙</button>
+<div id="panel"><div class="box">
+  <h2>For grown-ups</h2>
+  <p>He taps the big pink microphone, then says the word. Any try earns a star. If the microphone isn't available, the button changes to "I said it!".</p>
+  <label>Time to answer <select id="optWait"><option value="6">6 seconds</option><option value="9" selected>9 seconds</option><option value="14">14 seconds</option></select></label>
+  <label>Music <select id="optMusic"><option value="0.5" selected>On</option><option value="0.25">Quiet</option><option value="0">Off</option></select></label>
+  <label>Movement breaks <select id="optMove"><option value="1" selected>On</option><option value="0">Off</option></select></label>
+  <p id="micNote"></p>
+  <p style="font-size:13px">Characters: Microsoft Fluent Emoji (MIT licence). Voices made with Kokoro.</p>
+  <div class="row"><button id="btnHome">Back to worlds</button><button id="btnInstall" style="display:none">Install as Mac app</button><button class="go" id="btnClose">Close</button></div>
+</div></div>
+<div id="load"><div id="loadT">Loading…</div><div class="bar"><i id="loadB"></i></div></div>
+<script src="game.js"></script>
+<div id="turn"><img src="assets/em/1f4f1.png" alt=""><b>Turn me sideways!</b></div>
+<div id="a2hs">Grown-ups: for full-screen play, tap <b>Share</b> <span style="font-size:1.2em">⬆</span> then <b>Add to Home Screen</b>. <button onclick="this.parentNode.remove()">OK</button></div>
+<script>
+(() => { const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const app = navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+  if (ios && !app && window.top === window) document.getElementById('a2hs').style.display = 'block';
+  setTimeout(() => { const a = document.getElementById('a2hs'); if (a) a.remove(); }, 20000); })();
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude\.ai|claudeusercontent/.test(location.host)) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
